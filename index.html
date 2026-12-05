@@ -1833,7 +1833,14 @@
 
         // Service worker: loads the latest deploy on launch, and when the Home Screen
         // app is resumed, checks for a new version and reloads into it
+        // This app lives at /index.html only. Its scope used to be "/", which also covered
+        // /game-night/ and /reader/, so iOS could open this app when another app's icon was tapped.
+        if (location.pathname === '/') history.replaceState(null, '', '/index.html' + location.search + location.hash);
         if ('serviceWorker' in navigator) {
+            // drop the old worker registered for the whole site
+            navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => {
+                if (r.scope === location.origin + '/') r.unregister();
+            })).catch(() => {});
             const hadController = !!navigator.serviceWorker.controller;
             let reloading = false;
             navigator.serviceWorker.addEventListener('controllerchange', () => {
@@ -1843,7 +1850,7 @@
                 reloading = true;
                 location.reload();
             });
-            navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+            navigator.serviceWorker.register('sw.js', { scope: '/index.html', updateViaCache: 'none' }).then((reg) => {
                 document.addEventListener('visibilitychange', () => {
                     if (!document.hidden) reg.update().catch(() => {});
                 });
